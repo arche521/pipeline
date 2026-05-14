@@ -1,0 +1,180 @@
+services:
+  pose-service:
+    # image: ${POSE_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/pose-service
+    command: mvn spring-boot:run
+    depends_on:
+      - kafka
+      - postgres
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_INTERNAL_BOOTSTRAP}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_BATCH_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      POSE_TOPIC: ${POSE_TOPIC}
+      LOGGING_LEVEL_ROOT: WARN
+      LOGGING_LEVEL_ORG_APACHE_KAFKA: WARN
+      LOGGING_LEVEL_COM_PIPELINE: INFO
+    ports:
+      - "${POSE_PORT}:${POSE_PORT}"
+
+  speech-service:
+    # image: ${SPEECH_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/speech-service
+    command: mvn spring-boot:run
+    depends_on:
+      - kafka
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_INTERNAL_BOOTSTRAP}
+      SPEECH_TOPIC: ${SPEECH_TOPIC}
+      LOGGING_LEVEL_ROOT: WARN
+      LOGGING_LEVEL_ORG_APACHE_KAFKA: WARN
+      LOGGING_LEVEL_COM_PIPELINE: INFO
+    ports:
+      - "${SPEECH_PORT}:${SPEECH_PORT}"
+
+  pose-speech-join-service:
+    # image: ${POSE_SPEECH_JOIN_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/pose-speech-join-service
+    command: mvn spring-boot:run
+    depends_on:
+      - kafka
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_INTERNAL_BOOTSTRAP}
+      POSE_TOPIC: ${POSE_TOPIC}
+      SPEECH_TOPIC: ${SPEECH_TOPIC}
+      POSE_SPEECH_JOIN_TOPIC: ${POSE_SPEECH_JOIN_TOPIC}
+      LOGGING_LEVEL_ROOT: WARN
+      LOGGING_LEVEL_ORG_APACHE_KAFKA: WARN
+      LOGGING_LEVEL_COM_PIPELINE: INFO
+
+  backup-service:
+    # image: ${BACKUP_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/backup-service
+    command: mvn spring-boot:run
+    depends_on:
+      - kafka
+      - postgres
+      - pose-speech-join-service
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_INTERNAL_BOOTSTRAP}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_BATCH_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      BACKUP_TOPIC: ${BACKUP_TOPIC}
+      BACKUP_GROUP_ID: ${BACKUP_GROUP_ID}
+      BACKUP_TABLE_NAME: ${BACKUP_TABLE_NAME}
+      BACKUP_TIMESTAMP_ZONE: ${BACKUP_TIMESTAMP_ZONE}
+      BACKUP_BATCH_SIZE: ${BACKUP_BATCH_SIZE}
+      BACKUP_MAX_POLL_INTERVAL_MS: ${BACKUP_MAX_POLL_INTERVAL_MS}
+      BACKUP_FLUSH_INTERVAL_MS: ${BACKUP_FLUSH_INTERVAL_MS}
+
+  webserver:
+    # image: ${WEBSERVER_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/webserver
+    command: mvn spring-boot:run
+    depends_on:
+      - mock-oxr-auth
+    environment:
+      OXR_AUTH_BASE_URL: ${OXR_AUTH_BASE_URL}
+    ports:
+      - "${WEBSERVER_PORT}:${WEBSERVER_PORT}"
+
+  mock-oxr-auth:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/mock-oxr-auth
+    command: mvn spring-boot:run
+    environment:
+      MOCK_OXR_AUTH_PORT: ${MOCK_OXR_AUTH_PORT}
+    ports:
+      - "${MOCK_OXR_AUTH_PORT}:${MOCK_OXR_AUTH_PORT}"
+
+  inference:
+    # image: ${INFERENCE_IMAGE}
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    depends_on:
+      - kafka
+      - postgres
+      - webserver
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_INTERNAL_BOOTSTRAP}
+      INFER_KAFKA_TOPIC: ${INFER_KAFKA_TOPIC}
+      INFER_WEB_SERVER_URL: ${INFER_WEB_SERVER_URL}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+    volumes:
+      - .:/workspace
+      - maven-repo:/root/.m2
+    working_dir: /workspace/inference
+    command: mvn spring-boot:run
+    ports:
+      - "${INFERENCE_PORT}:${INFERENCE_PORT}"
+
+  kafka:
+    image: ${KAFKA_IMAGE}
+    volumes:
+      - kafka-data:/bitnami/kafka
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: broker,controller
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:${KAFKA_PORT},CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:${KAFKA_PORT}
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+    ports:
+      - "${KAFKA_PORT}:${KAFKA_PORT}"
+
+  postgres:
+    image: ${PG_IMAGE}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${PG_PORT}:${PG_PORT}"
+
+volumes:
+  maven-repo:
+  kafka-data:
+  pg-data:

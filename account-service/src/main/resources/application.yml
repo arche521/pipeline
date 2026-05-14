@@ -1,0 +1,25 @@
+server:
+  port: ${ACCOUNT_SERVICE_PORT:8092}
+
+spring:
+  application:
+    name: account-service
+  jackson:
+    time-zone: Asia/Seoul
+  datasource:
+    url: ${ACCOUNT_DATASOURCE_URL:jdbc:postgresql://localhost:5432/mydb}
+    username: ${ACCOUNT_DATASOURCE_USERNAME:myuser}
+    password: ${ACCOUNT_DATASOURCE_PASSWORD:mypw}
+    driver-class-name: org.postgresql.Driver
+
+logging:
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS
+
+account:
+  auth:
+    token-secret: ${ACCOUNT_TOKEN_SECRET:dev-account-token-secret-change-me}
+    token-ttl: ${ACCOUNT_TOKEN_TTL:8h}
+    seed-username: ${ACCOUNT_SEED_USERNAME:admin}
+    seed-password: ${ACCOUNT_SEED_PASSWORD:admin123}
+    seed-display-name: ${ACCOUNT_SEED_DISPLAY_NAME:Test Admin}

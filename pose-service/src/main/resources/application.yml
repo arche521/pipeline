@@ -1,0 +1,31 @@
+server:
+  port: ${app.pose.websocket-port}
+
+spring:
+  jackson:
+    time-zone: Asia/Seoul
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      group-id: pose-consumer
+
+  datasource:
+    url: jdbc:postgresql://postgres:5432/postgres
+    username: postgres
+    password: postgres
+
+logging:
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS
+
+app:
+  pose:
+    topic: ${POSE_TOPIC:pose-topic}
+    websocket-port: 8765
+    batch-size: 100
+    table-name: pose_data
+    postgres-host: postgres
+    websocket-path: /ws/pose
+    ws-max-binary-bytes: 131072
+    ws-max-text-bytes: 131072
+    log-sample-ticks: ${APP_POSE_LOG_SAMPLE_TICKS:30}

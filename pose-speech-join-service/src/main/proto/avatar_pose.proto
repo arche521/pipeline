@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+option java_package = "com.pipeline.pose.proto";
+option java_multiple_files = true;
+
+message Vec3 {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+}
+
+message Quat {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+  float w = 4;
+}
+
+message JointPose {
+  Vec3 pos = 1;
+  Quat rot = 2;
+}
+
+message AvatarPoseFrame {
+  int64 clientId = 1;
+  repeated JointPose joints = 2;
+  JointPose headLocal = 3;
+}
+
+message AvatarPoseBatch {
+  int64 sessionId = 1;
+  string roomName = 2;
+  int64 timestamp = 3;
+  uint64 tick = 4;
+  repeated AvatarPoseFrame frames = 5;
+}

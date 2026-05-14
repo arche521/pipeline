@@ -1,0 +1,10 @@
+server:
+  port: ${MOCK_OXR_AUTH_PORT:8092}
+
+spring:
+  jackson:
+    time-zone: Asia/Seoul
+
+logging:
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS

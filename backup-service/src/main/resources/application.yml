@@ -1,0 +1,29 @@
+spring:
+  jackson:
+    time-zone: Asia/Seoul
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/test?reWriteBatchedInserts=true}
+    username: ${SPRING_DATASOURCE_USERNAME:test}
+    password: ${SPRING_DATASOURCE_PASSWORD:test}
+    driver-class-name: org.postgresql.Driver
+
+logging:
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS
+
+app:
+  backup:
+    topic: ${BACKUP_TOPIC:pose-speech-join-topic}
+    group-id: ${BACKUP_GROUP_ID:backup-service}
+    table-name: ${BACKUP_TABLE_NAME:pose_speech_join_backup}
+    timestamp-zone: ${BACKUP_TIMESTAMP_ZONE:Asia/Seoul}
+    batch-size: ${BACKUP_BATCH_SIZE:100}
+    max-poll-records: ${BACKUP_MAX_POLL_RECORDS:100}
+    max-poll-interval-ms: ${BACKUP_MAX_POLL_INTERVAL_MS:600000}
+    flush-interval-ms: ${BACKUP_FLUSH_INTERVAL_MS:5000}
+    poll-timeout-ms: ${BACKUP_POLL_TIMEOUT_MS:500}
+    flush-retry-backoff-ms: ${BACKUP_FLUSH_RETRY_BACKOFF_MS:2000}
+    auto-offset-reset: ${BACKUP_AUTO_OFFSET_RESET:earliest}

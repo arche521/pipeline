@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: demo
+  jackson:
+    time-zone: Asia/Seoul
+
+logging:
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS
+
+auth:
+  account-base-url: ${OXR_AUTH_BASE_URL:http://localhost:8092}
